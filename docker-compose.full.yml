@@ -1,0 +1,62 @@
+version: "3.9"
+services:
+  mongo_tenant1:
+    image: mongo:latest
+    container_name: mongo_tenant1
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: tenant1
+      MONGO_INITDB_ROOT_PASSWORD: secret1
+    volumes:
+      - mongo_tenant1_data:/data/db
+      - ./MultiTenantApi/SeedData/init-tenant1.js:/docker-entrypoint-initdb.d/init.js:ro
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mongo_tenant2:
+    image: mongo:latest
+    container_name: mongo_tenant2
+    ports:
+      - "27019:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: tenant2
+      MONGO_INITDB_ROOT_PASSWORD: secret2
+    volumes:
+      - mongo_tenant2_data:/data/db  
+      - ./MultiTenantApi/SeedData/init-tenant2.js:/docker-entrypoint-initdb.d/init.js:ro
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  multitenant-api:
+    build:
+      context: ./MultiTenantApi
+      dockerfile: Dockerfile
+    container_name: multitenant-api
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - TenantSettings__Tenants__tenant1__ConnectionString=mongodb://tenant1:secret1@mongo_tenant1:27017
+      - TenantSettings__Tenants__tenant2__ConnectionString=mongodb://tenant2:secret2@mongo_tenant2:27017
+    depends_on:
+      mongo_tenant1:
+        condition: service_healthy
+      mongo_tenant2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/liveness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mongo_tenant1_data:
+  mongo_tenant2_data:

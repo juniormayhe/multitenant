@@ -1,0 +1,67 @@
+version: "3.9"
+services:
+  mongo_tenant1:
+    image: mongo:latest
+    container_name: mongo_tenant1
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: tenant1
+      MONGO_INITDB_ROOT_PASSWORD: secret1
+    volumes:
+      - mongo_tenant1_data:/data/db
+
+  mongo_tenant2:
+    image: mongo:latest
+    container_name: mongo_tenant2
+    ports:
+      - "27019:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: tenant2
+      MONGO_INITDB_ROOT_PASSWORD: secret2
+    volumes:
+      - mongo_tenant2_data:/data/db
+
+  mongo_tenant1_seeder:
+    image: mongo:latest
+    container_name: mongo_tenant1_seeder
+    volumes:
+      - "${PWD}/MultiTenantApi/SeedData:/seed-data:ro"
+    depends_on:
+      - mongo_tenant1
+    command: sh -c "
+      sleep 5 &&
+      mongoimport --host mongo_tenant1:27017
+                  --db tenant1_db
+                  --collection documents
+                  --authenticationDatabase admin
+                  --username tenant1
+                  --password secret1
+                  --file /seed-data/seed-tenant1.json
+                  --jsonArray
+                  --drop"
+    restart: "no"
+
+  mongo_tenant2_seeder:
+    image: mongo:latest
+    container_name: mongo_tenant2_seeder
+    volumes:
+      - "${PWD}/MultiTenantApi/SeedData:/seed-data:ro"
+    depends_on:
+      - mongo_tenant2
+    command: sh -c "
+      sleep 5 &&
+      mongoimport --host mongo_tenant2:27017
+                  --db tenant2_db
+                  --collection documents
+                  --authenticationDatabase admin
+                  --username tenant2
+                  --password secret2
+                  --file /seed-data/seed-tenant2.json
+                  --jsonArray
+                  --drop"
+    restart: "no"
+
+volumes:
+  mongo_tenant1_data:
+  mongo_tenant2_data:

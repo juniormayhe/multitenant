@@ -1,0 +1,36 @@
+# ---- .NET build files ----
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
+
+# User-specific files
+*.user
+*.userosscache
+*.suo
+*.swp
+*.vs/
+.vscode/
+
+# ASP.NET Data protection keys
+**/App_Data/
+
+# ---- Docker ----
+# Ignore local volumes, logs, etc.
+*.pid
+*.seed
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Docker build artifacts
+**/docker-compose.override.yml
+**/docker-compose*.log
+**/docker-compose*.bak
+
+# Docker volumes
+volumes/
